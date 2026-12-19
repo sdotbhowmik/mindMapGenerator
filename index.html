@@ -3,526 +3,1354 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Mind Mapping - Markdown to Mind Map</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Mind Map - Markdown to Interactive Mind Map</title>
+    <meta name="description" content="Turn Markdown files or pasted text into interactive mind maps. Export as SVG, PNG or Markdown.">
     <script src="https://cdn.jsdelivr.net/npm/markmap-lib@0.11.3/dist/browser/index.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@6.7.0/dist/d3.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/markmap-view@0.2.5/dist/index.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-
-    <style>
-        /* Custom styles for the mindmap application */
-        body {
-            font-family: 'Inter', sans-serif;
-            overflow: hidden; /* Prevent scrollbars on the main page */
-        }
-        #drop-zone {
-            border: 2px dashed #ccc;
-            border-radius: 1rem;
-            padding: 2rem;
-            text-align: center;
-            transition: background-color 0.3s, border-color 0.3s;
-        }
-        #drop-zone.dragover {
-            background-color: #e9f5ff;
-            border-color: #3b82f6;
-        }
-        /* Loading spinner */
-        .loader {
-            border: 4px solid #f3f3f3;
-            border-radius: 50%;
-            border-top: 4px solid #3498db;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        /* Tab styles */
-        .tab-button {
-            padding: 0.5rem 1rem;
-            border-radius: 0.5rem;
-            cursor: pointer;
-            transition: background-color 0.3s, color 0.3s;
-        }
-        .tab-button.active {
-            background-color: #3b82f6;
-            color: white;
-            font-weight: 500;
-        }
-        .tab-button:not(.active) {
-            background-color: #e5e7eb;
-            color: #374151;
-        }
-
-        /* Styles for rendered Markdown in Outline View */
-        #outline-view {
-            padding: 1.5rem 2rem;
-            overflow-y: auto;
-            height: 100%;
-            background-color: white;
-        }
-        #outline-view h1, #outline-view h2, #outline-view h3 {
-            font-weight: bold; margin-top: 1.5rem; margin-bottom: 0.5rem;
-            border-bottom: 1px solid #e5e7eb; padding-bottom: 0.25rem;
-        }
-        #outline-view h1 { font-size: 1.875rem; }
-        #outline-view h2 { font-size: 1.5rem; }
-        #outline-view h3 { font-size: 1.25rem; }
-        #outline-view p { margin-bottom: 1rem; }
-        #outline-view ul, #outline-view ol {
-            list-style-position: inside; margin-left: 1rem; margin-bottom: 1rem;
-        }
-        #outline-view ul { list-style-type: disc; }
-        #outline-view ol { list-style-type: decimal; }
-        #outline-view li { margin-bottom: 0.25rem; }
-        #outline-view code {
-            background-color: #e5e7eb; padding: 0.125rem 0.25rem;
-            border-radius: 0.25rem; font-family: monospace;
-        }
-        
-        /* Floating Toolbar Styles */
-        #mindmap-toolbar {
-            position: absolute;
-            bottom: 1.5rem;
-            left: 50%;
-            transform: translateX(-50%);
-            background-color: rgba(255, 255, 255, 0.9);
-            backdrop-filter: blur(5px);
-            border: 1px solid #e5e7eb;
-            border-radius: 0.75rem;
-            padding: 0.5rem;
-            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            z-index: 30;
-        }
-        .toolbar-button {
-            background-color: transparent;
-            border: none;
-            padding: 0.5rem;
-            border-radius: 0.5rem;
-            cursor: pointer;
-            color: #374151;
-            transition: background-color 0.2s;
-        }
-        .toolbar-button:hover {
-            background-color: #f3f4f6;
-        }
-        .toolbar-separator {
-            width: 1px;
-            height: 1.5rem;
-            background-color: #e5e7eb;
-        }
-        #zoom-display {
-            font-size: 0.875rem;
-            color: #4b5563;
-            min-width: 80px;
-            text-align: center;
-        }
-    </style>
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f4f6fb;
+            --surface: #ffffff;
+            --surface-2: #f8fafc;
+            --text: #111827;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --brand: #3b82f6;
+            --brand-dark: #2563eb;
+            --brand-soft: #eff6ff;
+            --danger: #b42318;
+            --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+            --radius: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+        }
+
+        body {
+            font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        button, textarea, input {
+            font-family: inherit;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .page {
+            height: 100%;
+            overflow-y: auto;
+            padding: 28px 20px 44px;
+            background:
+                radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.12), transparent 34%),
+                radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.1), transparent 30%),
+                var(--bg);
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        .landing-header {
+            text-align: center;
+            margin-bottom: 26px;
+        }
+
+        .landing-header a {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            margin-bottom: 14px;
+        }
+
+        .landing-header img {
+            height: 44px;
+            width: auto;
+        }
+
+        .landing-header h1 {
+            margin: 0;
+            font-size: clamp(2rem, 5vw, 2.65rem);
+            letter-spacing: -0.03em;
+        }
+
+        .landing-header p {
+            margin: 10px auto 0;
+            color: var(--muted);
+            font-size: 1.02rem;
+            max-width: 620px;
+            line-height: 1.55;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .workspace {
+            padding: 22px;
+        }
+
+        .drop-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 24px 18px;
+            text-align: center;
+            transition: border-color 0.2s, background-color 0.2s;
+            cursor: pointer;
+            background: var(--surface-2);
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: var(--brand);
+            background: var(--brand-soft);
+        }
+
+        .drop-zone svg {
+            width: 42px;
+            height: 42px;
+            color: #94a3b8;
+            margin-bottom: 8px;
+        }
+
+        .drop-zone strong {
+            color: var(--brand-dark);
+        }
+
+        .drop-zone p {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 18px 0;
+            color: var(--muted);
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .textarea {
+            width: 100%;
+            min-height: 180px;
+            resize: vertical;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-family: "JetBrains Mono", Consolas, monospace;
+            font-size: 0.85rem;
+            line-height: 1.55;
+            color: var(--text);
+            background: var(--surface-2);
+            outline: none;
+        }
+
+        .textarea:focus {
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+            background: #fff;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .workspace-actions {
+            justify-content: space-between;
+            margin-top: 14px;
+        }
+
+        .btn {
+            border: 1px solid transparent;
+            border-radius: 9px;
+            padding: 9px 14px;
+            font-size: 0.86rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+            background: #f1f5f9;
+            color: var(--text);
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #e2e8f0;
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--brand);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--brand-dark);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            border-color: var(--border);
+        }
+
+        .btn-ghost:hover:not(:disabled) {
+            background: #f1f5f9;
+        }
+
+        .btn-icon {
+            padding: 8px;
+            min-width: 36px;
+            justify-content: center;
+        }
+
+        .btn svg {
+            width: 16px;
+            height: 16px;
+            flex: 0 0 16px;
+        }
+
+        .draft-note {
+            margin-top: 10px;
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .feature {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            background: var(--surface-2);
+        }
+
+        .feature strong {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+        }
+
+        .feature span {
+            color: var(--muted);
+            font-size: 0.78rem;
+            line-height: 1.4;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 16px;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .loader {
+            border: 3px solid #e2e8f0;
+            border-top-color: var(--brand);
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Viewer */
+        #viewer {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg);
+        }
+
+        .viewer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.94);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(8px);
+            z-index: 20;
+            flex-wrap: wrap;
+        }
+
+        .viewer-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .viewer-title img {
+            height: 28px;
+            width: auto;
+        }
+
+        .viewer-title strong {
+            font-size: 0.95rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 240px;
+        }
+
+        .tabs {
+            display: inline-flex;
+            background: #eef2f7;
+            border-radius: 10px;
+            padding: 3px;
+            gap: 2px;
+        }
+
+        .tab-button {
+            border: 0;
+            background: transparent;
+            padding: 7px 13px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: #475569;
+            cursor: pointer;
+        }
+
+        .tab-button.active {
+            background: #fff;
+            color: var(--brand-dark);
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+        }
+
+        .viewer-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .viewer-main {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+        }
+
+        #mindmap-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background:
+                radial-gradient(circle at 50% 40%, rgba(59, 130, 246, 0.06), transparent 45%),
+                var(--bg);
+        }
+
+        .panel {
+            position: absolute;
+            inset: 0;
+            overflow: auto;
+            background: var(--surface);
+        }
+
+        #outline-view {
+            padding: 28px clamp(18px, 5vw, 56px);
+            line-height: 1.65;
+        }
+
+        #outline-view h1, #outline-view h2, #outline-view h3 {
+            line-height: 1.25;
+            margin: 1.4em 0 0.5em;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.25em;
+        }
+
+        #outline-view h1:first-child, #outline-view h2:first-child, #outline-view h3:first-child {
+            margin-top: 0;
+        }
+
+        #outline-view h1 { font-size: 1.8rem; }
+        #outline-view h2 { font-size: 1.4rem; }
+        #outline-view h3 { font-size: 1.15rem; }
+        #outline-view p { margin: 0.7em 0; }
+        #outline-view ul, #outline-view ol { padding-left: 1.5rem; margin: 0.6em 0; }
+        #outline-view li { margin: 0.25em 0; }
+        #outline-view code {
+            background: #eef2f7;
+            border-radius: 4px;
+            padding: 0.1em 0.35em;
+            font-family: "JetBrains Mono", Consolas, monospace;
+            font-size: 0.9em;
+        }
+        #outline-view pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 14px;
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+        #outline-view pre code { background: transparent; padding: 0; color: inherit; }
+        #outline-view blockquote {
+            margin: 0.8em 0;
+            padding: 0.4em 1em;
+            border-left: 3px solid var(--brand);
+            background: var(--brand-soft);
+            color: #334155;
+        }
+
+        #editor-view {
+            display: flex;
+            padding: 14px;
+            gap: 14px;
+            background: var(--bg);
+        }
+
+        .editor-pane {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .editor-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .editor-textarea {
+            flex: 1;
+            min-height: 0;
+            height: 100%;
+            resize: none;
+        }
+
+        .editor-preview {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            padding: 16px 20px;
+            line-height: 1.6;
+        }
+
+        .editor-preview h1, .editor-preview h2, .editor-preview h3 {
+            margin-top: 1.1em;
+            margin-bottom: 0.45em;
+        }
+
+        .editor-preview h1:first-child, .editor-preview h2:first-child, .editor-preview h3:first-child {
+            margin-top: 0;
+        }
+
+        .editor-preview ul, .editor-preview ol { padding-left: 1.4rem; }
+        .editor-preview code {
+            background: #eef2f7;
+            border-radius: 4px;
+            padding: 0.1em 0.35em;
+            font-family: "JetBrains Mono", Consolas, monospace;
+            font-size: 0.9em;
+        }
+
+        .sync-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted);
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+
+        #mindmap-toolbar {
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            z-index: 30;
+        }
+
+        .toolbar-button {
+            border: 0;
+            background: transparent;
+            padding: 7px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #334155;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .toolbar-button:hover {
+            background: #eef2f7;
+        }
+
+        .toolbar-button svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .toolbar-separator {
+            width: 1px;
+            height: 22px;
+            background: var(--border);
+            margin: 0 3px;
+        }
+
+        #zoom-display {
+            font-size: 0.75rem;
+            color: var(--muted);
+            min-width: 72px;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 26px;
+            transform: translateX(-50%) translateY(20px);
+            background: #111827;
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+            z-index: 100;
+            max-width: min(92vw, 520px);
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (max-width: 760px) {
+            .viewer-header {
+                padding: 8px 10px;
+            }
+            .viewer-title strong {
+                display: none;
+            }
+            .tab-button {
+                padding: 7px 10px;
+                font-size: 0.78rem;
+            }
+            .viewer-controls .btn-label {
+                display: none;
+            }
+            .viewer-controls .btn {
+                padding: 8px;
+            }
+            #editor-view {
+                flex-direction: column;
+            }
+            .editor-pane {
+                min-height: 0;
+            }
+            .editor-textarea {
+                min-height: 180px;
+            }
+            .editor-preview {
+                min-height: 180px;
+            }
+            #mindmap-toolbar {
+                bottom: 10px;
+                max-width: calc(100vw - 20px);
+            }
+            #zoom-display {
+                min-width: 58px;
+            }
+        }
+    </style>
 </head>
-<body class="bg-gray-50 text-gray-800">
+<body>
+    <!-- Landing / input page -->
+    <div id="upload-page" class="page">
+        <div class="container">
+            <header class="landing-header">
+                <a href="https://subrata.tech" title="Back to subrata.tech">
+                    <img src="assets/logo.png" alt="Subrata Kumar Bhowmik"
+                         onerror="this.onerror=null;this.src='https://placehold.co/160x48/3b82f6/ffffff?text=Mind+Map&font=inter';">
+                </a>
+                <h1>Markdown to Mind Map</h1>
+                <p>Upload a Markdown file or paste your notes to create an interactive mind map. Edit, outline, and export it as SVG, PNG or Markdown.</p>
+            </header>
 
-    <div id="upload-page" class="container mx-auto p-4 md:p-8">
-        <header class="text-center mb-8">
-            <a href="https://subrata.tech"><img src="assets/logo.png" alt="Mind Map" class="mx-auto h-16 w-auto mb-4" onerror="this.onerror=null;this.src='https://placehold.co/200x60/3b82f6/ffffff?text=CogniMap&font=inter';"></a>
-            <h1 class="text-4xl font-bold text-gray-900">Mind Map</h1>
-            <p class="text-lg text-gray-600 mt-2">Transform your Markdown files into interactive mind maps instantly.</p>
-        </header>
+            <main class="card workspace">
+                <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload a Markdown file">
+                    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div><strong>Click to upload</strong> or drag and drop a Markdown file here.</div>
+                    <p>.md, .markdown or .txt up to 10 MB</p>
+                    <input type="file" id="file-input" class="hidden" accept=".md,.markdown,.txt,text/markdown,text/plain">
+                </div>
 
-        <main>
-            <div class="max-w-2xl mx-auto">
-                <div id="drop-zone">
-                    <div id="upload-prompt">
-                        <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
-                            <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                        <p class="mt-2 text-sm text-gray-600">
-                            <span class="font-semibold text-blue-600">Click to upload</span> or drag and drop your Markdown (.md) file here.
-                        </p>
-                        <p class="text-xs text-gray-500">.md files up to 10MB</p>
+                <div class="divider">or paste / type Markdown</div>
+
+                <textarea id="landing-textarea" class="textarea" spellcheck="false"
+                          placeholder="# My Project&#10;&#10;## Goals&#10;- Improve quality&#10;- Reduce regression time&#10;&#10;## Ideas&#10;- Automation&#10;- Visual checks"></textarea>
+                <p id="draft-note" class="draft-note hidden">Your last draft was restored automatically.</p>
+
+                <div class="row workspace-actions">
+                    <div class="row">
+                        <button id="generate-btn" class="btn btn-primary" type="button">Generate Mind Map</button>
+                        <button id="sample-btn" class="btn" type="button">Load Sample</button>
+                        <button id="clear-btn" class="btn btn-ghost" type="button">Clear</button>
                     </div>
-                     <input type="file" id="file-input" class="hidden" accept=".md,text/markdown">
+                    <span class="draft-note" style="margin:0;">Shortcut: Ctrl/⌘ + Enter</span>
                 </div>
-                 <div id="loading-indicator" class="hidden mt-4 flex items-center justify-center">
+
+                <div id="loading-indicator" class="loading hidden" aria-live="polite">
                     <div class="loader"></div>
-                    <p class="ml-4 text-gray-600">Analyzing Markdown and generating mind map...</p>
+                    <span>Generating your mind map...</span>
                 </div>
+            </main>
+
+            <div class="feature-grid">
+                <div class="feature"><strong>Interactive canvas</strong><span>Zoom, pan, expand/collapse and fit the mind map to your screen.</span></div>
+                <div class="feature"><strong>Editor + outline</strong><span>Edit Markdown with live preview and switch to a clean outline view.</span></div>
+                <div class="feature"><strong>Export anywhere</strong><span>Download the result as SVG, PNG or Markdown to share with your team.</span></div>
             </div>
-        </main>
+        </div>
     </div>
 
-    <div id="fullscreen-view" class="hidden fixed top-0 left-0 w-full h-full bg-gray-50 z-50 flex flex-col">
-        <header class="p-2 bg-transparent backdrop-blur-sm border-b border-gray-200 flex items-center justify-between z-20">
-            <div class="flex items-center space-x-2">
-                <button id="mindmap-tab" class="tab-button active">Mind Map</button>
-                <button id="outline-tab" class="tab-button">Outline</button>
-                <button id="editor-tab" class="tab-button">Editor</button> <!-- New Editor Tab -->
+    <!-- Mind map viewer -->
+    <div id="viewer" class="hidden">
+        <header class="viewer-header">
+            <div class="viewer-title">
+                <img src="assets/logo.png" alt=""
+                     onerror="this.onerror=null;this.src='https://placehold.co/100x32/3b82f6/ffffff?text=MM&font=inter';">
+                <strong id="viewer-title-text">Mind Map</strong>
             </div>
-            <div id="controls" class="flex items-center space-x-2">
-                <!-- Start Over Icon Button -->
-                <button id="reset-button" class="toolbar-button" title="Start Over">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                        <polyline points="1 4 1 10 7 10"></polyline>
-                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-                    </svg>
+
+            <div class="tabs" role="tablist" aria-label="View mode">
+                <button id="mindmap-tab" class="tab-button active" type="button" role="tab" aria-selected="true">Mind Map</button>
+                <button id="outline-tab" class="tab-button" type="button" role="tab" aria-selected="false">Outline</button>
+                <button id="editor-tab" class="tab-button" type="button" role="tab" aria-selected="false">Editor</button>
+            </div>
+
+            <div class="viewer-controls">
+                <button id="copy-md-btn" class="btn btn-ghost btn-icon" type="button" title="Copy Markdown">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 </button>
-                <!-- Full Screen Icon Button -->
-                <button id="fullscreen-btn" class="toolbar-button" title="Full Screen">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                        <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
-                        <path d="M16 3h3a2 2 0 0 1 2 2v3"></path>
-                        <path d="M8 21H5a2 2 0 0 1-2-2v-3"></path>
-                        <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
-                    </svg>
+                <button id="export-svg-btn" class="btn btn-ghost" type="button" title="Download SVG">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span class="btn-label">SVG</span>
+                </button>
+                <button id="export-png-btn" class="btn btn-ghost" type="button" title="Download PNG">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                    <span class="btn-label">PNG</span>
+                </button>
+                <button id="download-md-btn" class="btn btn-ghost" type="button" title="Download Markdown">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+                    <span class="btn-label">MD</span>
+                </button>
+                <button id="fullscreen-btn" class="btn btn-ghost btn-icon" type="button" title="Toggle Fullscreen">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                </button>
+                <button id="reset-button" class="btn btn-ghost" type="button" title="Back to editor">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                    <span class="btn-label">New</span>
                 </button>
             </div>
         </header>
-        <main class="flex-1 relative">
-            <svg id="mindmap-svg" class="w-full h-full absolute top-0 left-0"></svg>
-            <div id="outline-view" class="hidden absolute top-0 left-0 w-full h-full"></div>
-            <div id="editor-view" class="hidden absolute top-0 left-0 w-full h-full bg-white/80 flex">
-        <div class="w-1/2 h-full p-4 border-r border-gray-200 flex flex-col">
-            <textarea id="editor-textarea" class="flex-1 w-full border rounded-lg p-2 font-mono text-sm resize-none" spellcheck="false"></textarea>
-            <button id="editor-save-btn" class="mt-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 self-end">Update Preview</button>
-        </div>
-        <div class="w-1/2 h-full p-4 overflow-auto">
-            <div id="editor-preview" class="prose prose-sm max-w-none bg-white p-4 rounded-lg shadow"></div>
-        </div>
-    </div>
-            <!-- Floating Toolbar -->
-            <div id="mindmap-toolbar" class="hidden">
-                <button id="expand-all-btn" class="toolbar-button" title="Expand All">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+
+        <main class="viewer-main">
+            <svg id="mindmap-svg" role="img" aria-label="Interactive mind map"></svg>
+            <div id="outline-view" class="panel hidden"></div>
+
+            <div id="editor-view" class="panel hidden">
+                <div class="editor-pane">
+                    <div class="editor-toolbar">
+                        <strong style="font-size:0.86rem;">Markdown Editor</strong>
+                        <label class="sync-label">
+                            <input type="checkbox" id="sync-scroll-checkbox"> Sync scroll
+                        </label>
+                    </div>
+                    <textarea id="editor-textarea" class="textarea editor-textarea" spellcheck="false"></textarea>
+                    <div class="row">
+                        <button id="editor-save-btn" class="btn btn-primary" type="button">Update Mind Map</button>
+                        <button id="editor-copy-btn" class="btn btn-ghost" type="button">Copy Markdown</button>
+                        <button id="editor-download-btn" class="btn btn-ghost" type="button">Download .md</button>
+                    </div>
+                </div>
+                <div class="editor-pane">
+                    <div class="editor-toolbar"><strong style="font-size:0.86rem;">Live Preview</strong></div>
+                    <div id="editor-preview" class="card editor-preview"></div>
+                </div>
+            </div>
+
+            <div id="mindmap-toolbar">
+                <button id="expand-all-btn" class="toolbar-button" type="button" title="Expand All">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
                 </button>
-                <button id="collapse-all-btn" class="toolbar-button" title="Collapse All">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M3 6h12M3 18h6"/></svg>
+                <button id="collapse-all-btn" class="toolbar-button" type="button" title="Collapse All">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M3 6h12M3 18h6"/></svg>
                 </button>
-                <button id="fit-btn" class="toolbar-button" title="Fit to Screen">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                <button id="fit-btn" class="toolbar-button" type="button" title="Fit to Screen">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
                 </button>
                 <div class="toolbar-separator"></div>
-                <button id="zoom-out-btn" class="toolbar-button" title="Zoom Out">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <button id="zoom-out-btn" class="toolbar-button" type="button" title="Zoom Out">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 </button>
                 <span id="zoom-display">zoom: 100%</span>
-                <button id="zoom-in-btn" class="toolbar-button" title="Zoom In">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <button id="zoom-in-btn" class="toolbar-button" type="button" title="Zoom In">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 </button>
             </div>
         </main>
     </div>
 
-    <div id="editor-view" class="hidden absolute top-0 left-0 w-full h-full bg-white/80 flex">
-        <div class="w-1/2 h-full p-4 border-r border-gray-200 flex flex-col">
-            <textarea id="editor-textarea" class="flex-1 w-full border rounded-lg p-2 font-mono text-sm resize-none" spellcheck="false"></textarea>
-            <button id="editor-save-btn" class="mt-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 self-end">Update Preview</button>
-        </div>
-        <div class="w-1/2 h-full p-4 overflow-auto">
-            <div id="editor-preview" class="prose prose-sm max-w-none bg-white p-4 rounded-lg shadow"></div>
-        </div>
-    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script>
-        // Global variables
-        let markmapInstance;
-        let mindmapRootData;
-        let originalMarkdown = '';
+        (function () {
+            "use strict";
 
-        // Page elements
-        const uploadPage = document.getElementById('upload-page');
-        const dropZone = document.getElementById('drop-zone');
-        const fileInput = document.getElementById('file-input');
-        const loadingIndicator = document.getElementById('loading-indicator');
-        
-        // Full-screen view elements
-        const fullscreenView = document.getElementById('fullscreen-view');
-        const mindmapSvg = document.getElementById('mindmap-svg');
-        const outlineView = document.getElementById('outline-view');
-        const resetButton = document.getElementById('reset-button');
+            const STORAGE_KEY = "mindmap-draft-v1";
+            const SAMPLE_MARKDOWN = `# Release Readiness Plan
 
-        // Editor view elements
-        const editorView = document.getElementById('editor-view');
-        const editorTextarea = document.getElementById('editor-textarea');
-        const editorPreview = document.getElementById('editor-preview');
-        const editorSaveBtn = document.getElementById('editor-save-btn');
+## Scope
+- Regression testing
+- Smoke testing
+- API validation
 
-        // Buttons, Tabs, and Toolbar
-        const mindmapTab = document.getElementById('mindmap-tab');
-        const outlineTab = document.getElementById('outline-tab');
-        const editorTab = document.getElementById('editor-tab');
-        const mindmapToolbar = document.getElementById('mindmap-toolbar');
-        const expandAllBtn = document.getElementById('expand-all-btn');
-        const collapseAllBtn = document.getElementById('collapse-all-btn');
-        const fitBtn = document.getElementById('fit-btn');
-        const zoomOutBtn = document.getElementById('zoom-out-btn');
-        const zoomInBtn = document.getElementById('zoom-in-btn');
-        const zoomDisplay = document.getElementById('zoom-display');
-        const fullscreenBtn = document.getElementById('fullscreen-btn');
-        const syncScrollCheckbox = document.getElementById('sync-scroll-checkbox');
-        const copyMarkdownBtn = document.getElementById('copy-markdown-btn');
+## Test Types
+- Functional
+- Performance
+- Security
 
-        // Event listeners
-        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
-        dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('dragover'); });
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('dragover');
-            const files = e.dataTransfer.files;
-            if (files.length > 0) handleFile(files[0]);
-        });
-        dropZone.addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) handleFile(e.target.files[0]);
-        });
+## Risks
+- Environment stability
+- Flaky automation
+- Late requirement changes
 
-        resetButton.addEventListener('click', () => {
-            fullscreenView.classList.add('hidden');
-            uploadPage.classList.remove('hidden');
-            mindmapSvg.innerHTML = '';
-            outlineView.innerHTML = '';
-            fileInput.value = '';
-            if (markmapInstance) {
-                markmapInstance.destroy();
-                markmapInstance = null;
-            }
-            mindmapRootData = null;
-            originalMarkdown = '';
-        });
+## Deliverables
+- Test summary report
+- Defect triage notes
+- Release sign-off`;
 
-        mindmapTab.addEventListener('click', () => {
-            mindmapSvg.classList.remove('hidden');
-            mindmapToolbar.classList.remove('hidden');
-            outlineView.classList.add('hidden');
-            editorView.classList.add('hidden');
-            mindmapTab.classList.add('active');
-            outlineTab.classList.remove('active');
-            editorTab.classList.remove('active');
-        });
+            const $ = (id) => document.getElementById(id);
 
-        outlineTab.addEventListener('click', () => {
-            mindmapSvg.classList.add('hidden');
-            mindmapToolbar.classList.add('hidden'); // Hide toolbar
-            outlineView.classList.remove('hidden');
-            editorView.classList.add('hidden');
-            mindmapTab.classList.remove('active');
-            outlineTab.classList.add('active');
-            editorTab.classList.remove('active');
-        });
+            let markmapInstance = null;
+            let mindmapRootData = null;
+            let originalMarkdown = "";
+            let currentFileName = "";
+            let toastTimer = null;
 
-        editorTab.addEventListener('click', () => {
-            mindmapSvg.classList.add('hidden');
-            mindmapToolbar.classList.add('hidden'); // Hide toolbar
-            outlineView.classList.add('hidden');
-            editorView.classList.remove('hidden');
-            mindmapTab.classList.remove('active');
-            outlineTab.classList.remove('active');
-            editorTab.classList.add('active');
-            // Load current markdown into editor
-            editorTextarea.value = originalMarkdown || '';
-            editorPreview.innerHTML = marked.parse(editorTextarea.value);
-        });
+            const uploadPage = $("upload-page");
+            const dropZone = $("drop-zone");
+            const fileInput = $("file-input");
+            const landingTextarea = $("landing-textarea");
+            const draftNote = $("draft-note");
+            const loadingIndicator = $("loading-indicator");
+            const viewer = $("viewer");
+            let mindmapSvg = $("mindmap-svg");
+            const outlineView = $("outline-view");
+            const editorView = $("editor-view");
+            const editorTextarea = $("editor-textarea");
+            const editorPreview = $("editor-preview");
+            const mindmapToolbar = $("mindmap-toolbar");
+            const tabs = {
+                mindmap: { button: $("mindmap-tab"), view: null },
+                outline: { button: $("outline-tab"), view: outlineView },
+                editor: { button: $("editor-tab"), view: editorView }
+            };
 
-        fitBtn.addEventListener('click', () => {
-            if (markmapInstance) markmapInstance.fit();
-        });
-
-        zoomInBtn.addEventListener('click', () => {
-            if (markmapInstance) {
-                const svg = markmapInstance.svg.node();
-                const t = d3.zoomTransform(svg);
-                const newK = Math.min(t.k * 1.25, 5); // max zoom 500%
-                markmapInstance.zoom.transform(markmapInstance.svg, d3.zoomIdentity.scale(newK));
-                updateZoomDisplay();
-            }
-        });
-
-        zoomOutBtn.addEventListener('click', () => {
-             if (markmapInstance) {
-                const svg = markmapInstance.svg.node();
-                const t = d3.zoomTransform(svg);
-                const newK = Math.max(t.k * 0.8, 0.2); // min zoom 20%
-                markmapInstance.zoom.transform(markmapInstance.svg, d3.zoomIdentity.scale(newK));
-                updateZoomDisplay();
-            }
-        });
-
-        function setFoldState(node, foldState) {
-            // Set fold state for this node
-            if (!node.payload) node.payload = {};
-            node.payload.fold = foldState;
-            // Recursively set for children
-            if (node.children && node.children.length) {
-                node.children.forEach(child => setFoldState(child, foldState));
-            }
-        }
-
-        // Fix: Attach event listeners for floating toolbar buttons
-        expandAllBtn.addEventListener('click', () => {
-            if (!markmapInstance || !mindmapRootData) return;
-            setFoldState(mindmapRootData, 0); // Unfold all
-            markmapInstance.setData(mindmapRootData);
-            updateZoomDisplay();
-        });
-
-        collapseAllBtn.addEventListener('click', () => {
-            if (!markmapInstance || !mindmapRootData) return;
-            setFoldState(mindmapRootData, 1); // Fold all
-            markmapInstance.setData(mindmapRootData);
-            updateZoomDisplay();
-        });
-
-        async function handleFile(file) {
-            if (!file.name.endsWith('.md') && file.type !== 'text/markdown') {
-                alert('Please upload a valid Markdown (.md) file.');
-                return;
+            function toast(message) {
+                const el = $("toast");
+                el.textContent = message;
+                el.classList.add("show");
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
             }
 
-            loadingIndicator.classList.remove('hidden');
-            dropZone.classList.add('hidden');
-
-            try {
-                originalMarkdown = await readFileAsText(file);
-                generateMindMapAndOutline(originalMarkdown);
-                uploadPage.classList.add('hidden');
-                fullscreenView.classList.remove('hidden');
-            } catch (error) {
-                console.error('Error processing file:', error);
-                alert('Failed to process the Markdown file. Please try another file.');
-            } finally {
-                loadingIndicator.classList.add('hidden');
-                dropZone.classList.remove('hidden');
-            }
-        }
-        
-        function readFileAsText(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = event => resolve(event.target.result);
-                reader.onerror = error => reject(error);
-                reader.readAsText(file);
-            });
-        }
-
-        // --- Zoom display update ---
-        function updateZoomDisplay() {
-            if (!markmapInstance) return;
-            const { k } = d3.zoomTransform(markmapInstance.svg.node());
-            zoomDisplay.textContent = `zoom: ${Math.round(k * 100)}%`;
-        }
-
-        function generateMindMapAndOutline(markdown) {
-            const { Markmap, loadCSS, loadJS } = window.markmap;
-            const { Transformer } = window.markmap;
-            const transformer = new Transformer();
-            
-            mindmapSvg.innerHTML = '';
-            outlineView.innerHTML = '';
-            if (markmapInstance) {
-                markmapInstance.destroy();
-                markmapInstance = null;
-            }
-
-            const { root, features } = transformer.transform(markdown);
-            mindmapRootData = root;
-
-            const { styles, scripts } = transformer.getUsedAssets(features);
-
-            if (styles) loadCSS(styles);
-            if (scripts) loadJS(scripts, { getMarkmap: () => Markmap });
-
-            // Render Mind Map
-            markmapInstance = Markmap.create(mindmapSvg, null, mindmapRootData);
-            setupZoomListener();
-            setTimeout(() => {
-                markmapInstance.fit();
-                updateZoomDisplay();
-            }, 100);
-
-            // Render Outline View using Marked.js
-            outlineView.innerHTML = marked.parse(markdown);
-        }
-
-        function setupZoomListener() {
-            if (markmapInstance) {
-                markmapInstance.zoom.on('zoom.update', updateZoomDisplay);
-            }
-        }
-
-        fullscreenBtn.addEventListener('click', () => {
-            const elem = document.getElementById('fullscreen-view');
-            if (!document.fullscreenElement) {
-                if (elem.requestFullscreen) {
-                    elem.requestFullscreen();
-                } else if (elem.webkitRequestFullscreen) { /* Safari */
-                    elem.webkitRequestFullscreen();
-                } else if (elem.msRequestFullscreen) { /* IE11 */
-                    elem.msRequestFullscreen();
-                }
-            } else {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen();
-                } else if (document.webkitExitFullscreen) { /* Safari */
-                    document.webkitExitFullscreen();
-                } else if (document.msExitFullscreen) { /* IE11 */
-                    document.msExitFullscreen();
+            function saveDraft(markdown) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, markdown);
+                } catch (e) {
+                    // Storage can be unavailable in private mode; ignore.
                 }
             }
-        });
 
-        // Editor functionality
-        editorSaveBtn.addEventListener('click', () => {
-            const markdown = editorTextarea.value;
-            // Update mind map and outline with new markdown
-            originalMarkdown = markdown;
-            generateMindMapAndOutline(markdown);
-            // Switch back to mind map view
-            mindmapTab.click();
-        });
-
-        // Optional: Live preview in editor
-        editorTextarea.addEventListener('input', () => {
-            const markdown = editorTextarea.value;
-            editorPreview.innerHTML = marked.parse(markdown);
-        });
-
-        // Sync scroll logic
-        syncScrollCheckbox.addEventListener('change', () => {
-            if (syncScrollCheckbox.checked) {
-                editorTextarea.addEventListener('scroll', syncEditorPreviewScroll);
-                editorPreview.addEventListener('scroll', syncPreviewEditorScroll);
-            } else {
-                editorTextarea.removeEventListener('scroll', syncEditorPreviewScroll);
-                editorPreview.removeEventListener('scroll', syncPreviewEditorScroll);
+            function loadDraft() {
+                try {
+                    return localStorage.getItem(STORAGE_KEY) || "";
+                } catch (e) {
+                    return "";
+                }
             }
-        });
 
-        function syncEditorPreviewScroll() {
-            const ratio = editorTextarea.scrollTop / (editorTextarea.scrollHeight - editorTextarea.clientHeight);
-            editorPreview.scrollTop = ratio * (editorPreview.scrollHeight - editorPreview.clientHeight);
-        }
-        function syncPreviewEditorScroll() {
-            const ratio = editorPreview.scrollTop / (editorPreview.scrollHeight - editorPreview.clientHeight);
-            editorTextarea.scrollTop = ratio * (editorTextarea.scrollHeight - editorTextarea.clientHeight);
-        }
+            function setLoading(visible) {
+                loadingIndicator.classList.toggle("hidden", !visible);
+            }
 
-        // Copy markdown logic
-        copyMarkdownBtn.addEventListener('click', () => {
-            navigator.clipboard.writeText(editorTextarea.value)
-                .then(() => {
-                    copyMarkdownBtn.textContent = 'Copied!';
-                    setTimeout(() => {
-                        copyMarkdownBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" class="mr-1"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Copy`;
-                    }, 1200);
+            function renderMarkdown(markdown) {
+                if (window.marked && typeof window.marked.parse === "function") {
+                    return window.marked.parse(markdown);
+                }
+                return "<pre>" + String(markdown).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])) + "</pre>";
+            }
+
+            function safeFileBase() {
+                const base = (currentFileName || "mindmap").replace(/\.(md|markdown|txt)$/i, "");
+                return base.replace(/[^a-z0-9._-]+/gi, "-").replace(/^-+|-+$/g, "") || "mindmap";
+            }
+
+            function downloadBlob(blob, filename) {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+            }
+
+            async function copyText(text) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (e) {
+                    const helper = document.createElement("textarea");
+                    helper.value = text;
+                    helper.style.position = "fixed";
+                    helper.style.opacity = "0";
+                    document.body.appendChild(helper);
+                    helper.select();
+                    let copied = false;
+                    try {
+                        copied = document.execCommand("copy");
+                    } catch (err) {
+                        copied = false;
+                    }
+                    helper.remove();
+                    return copied;
+                }
+            }
+
+            function setActiveTab(tabName) {
+                if (tabName === "mindmap" && markmapInstance) {
+                    window.setTimeout(() => {
+                        try { markmapInstance.fit(); updateZoomDisplay(); } catch (e) {}
+                    }, 30);
+                }
+                Object.keys(tabs).forEach((key) => {
+                    const active = key === tabName;
+                    tabs[key].button.classList.toggle("active", active);
+                    tabs[key].button.setAttribute("aria-selected", active ? "true" : "false");
                 });
-        });
+                mindmapSvg.classList.toggle("hidden", tabName !== "mindmap");
+                mindmapToolbar.classList.toggle("hidden", tabName !== "mindmap");
+                outlineView.classList.toggle("hidden", tabName !== "outline");
+                editorView.classList.toggle("hidden", tabName !== "editor");
+                if (tabName === "outline") {
+                    outlineView.innerHTML = renderMarkdown(originalMarkdown);
+                }
+                if (tabName === "editor") {
+                    editorTextarea.value = originalMarkdown;
+                    editorPreview.innerHTML = renderMarkdown(originalMarkdown);
+                }
+            }
+
+            function handleFile(file) {
+                if (!file) return;
+                const lowerName = (file.name || "").toLowerCase();
+                const validExt = /\.(md|markdown|txt)$/.test(lowerName);
+                const validType = file.type === "text/markdown" || file.type === "text/plain" || file.type === "";
+                if (!validExt && !validType) {
+                    toast("Please choose a Markdown (.md / .markdown) or .txt file.");
+                    return;
+                }
+                if (file.size > 10 * 1024 * 1024) {
+                    toast("File is larger than 10 MB.");
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const text = String(reader.result || "").trim();
+                    if (!text) {
+                        toast("The selected file is empty.");
+                        return;
+                    }
+                    currentFileName = file.name || "";
+                    landingTextarea.value = text;
+                    openMindMap(text, currentFileName);
+                };
+                reader.onerror = () => toast("Could not read the selected file.");
+                reader.readAsText(file);
+            }
+
+            function openMindMap(markdown, filename) {
+                const text = String(markdown || "").trim();
+                if (!text) {
+                    toast("Add some Markdown text first.");
+                    return;
+                }
+                setLoading(true);
+                window.setTimeout(() => {
+                    try {
+                        originalMarkdown = text;
+                        if (filename) currentFileName = filename;
+                        saveDraft(originalMarkdown);
+                        uploadPage.classList.add("hidden");
+                        viewer.classList.remove("hidden");
+                        $("viewer-title-text").textContent = currentFileName ? "Mind Map — " + currentFileName : "Mind Map";
+                        setActiveTab("mindmap");
+                        generateMindMapAndOutline(originalMarkdown);
+                    } catch (error) {
+                        console.error("Mind map generation failed:", error);
+                        toast("Could not generate mind map: " + (error && error.message ? error.message : String(error)));
+                    } finally {
+                        setLoading(false);
+                    }
+                }, 20);
+            }
+
+            function setFoldState(node, foldState) {
+                if (!node.payload) node.payload = {};
+                node.payload.fold = foldState;
+                if (node.children && node.children.length) {
+                    node.children.forEach((child) => setFoldState(child, foldState));
+                }
+            }
+
+            function updateZoomDisplay() {
+                if (!markmapInstance || !markmapInstance.svg) return;
+                try {
+                    const transform = d3.zoomTransform(markmapInstance.svg.node());
+                    $("zoom-display").textContent = "zoom: " + Math.round(transform.k * 100) + "%";
+                } catch (e) {}
+            }
+
+            function setupZoomListener() {
+                if (markmapInstance && markmapInstance.zoom) {
+                    markmapInstance.zoom.on("zoom.update", updateZoomDisplay);
+                }
+            }
+
+            function resetMindmapSvg() {
+                const current = document.getElementById("mindmap-svg");
+                const fresh = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                fresh.id = "mindmap-svg";
+                fresh.setAttribute("role", "img");
+                fresh.setAttribute("aria-label", "Interactive mind map");
+                if (current && current.parentNode) {
+                    current.parentNode.replaceChild(fresh, current);
+                } else if (outlineView && outlineView.parentNode) {
+                    outlineView.parentNode.insertBefore(fresh, outlineView);
+                } else {
+                    viewer.appendChild(fresh);
+                }
+                return fresh;
+            }
+
+            function generateMindMapAndOutline(markdown) {
+                if (!window.markmap || !window.markmap.Transformer || !window.markmap.Markmap) {
+                    throw new Error("Mind map library did not load. Check your internet connection.");
+                }
+                const transformer = new window.markmap.Transformer();
+                outlineView.innerHTML = renderMarkdown(markdown);
+
+                if (markmapInstance) {
+                    try { markmapInstance.destroy(); } catch (e) {}
+                    markmapInstance = null;
+                }
+                // markmap-view's destroy() detaches the SVG node in some versions,
+                // so always create a fresh attached SVG before rendering again.
+                mindmapSvg = resetMindmapSvg();
+
+                const { root, features } = transformer.transform(markdown);
+                mindmapRootData = root;
+
+                const { styles, scripts } = transformer.getUsedAssets(features);
+                if (styles) window.markmap.loadCSS(styles);
+                if (scripts) window.markmap.loadJS(scripts, { getMarkmap: () => window.markmap.Markmap });
+
+                markmapInstance = window.markmap.Markmap.create(mindmapSvg, null, mindmapRootData);
+                setupZoomListener();
+                window.setTimeout(() => {
+                    if (markmapInstance) {
+                        try { markmapInstance.fit(); } catch (e) {}
+                        updateZoomDisplay();
+                    }
+                }, 120);
+            }
+
+            // Landing interactions
+            dropZone.addEventListener("click", () => fileInput.click());
+            dropZone.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    fileInput.click();
+                }
+            });
+            dropZone.addEventListener("dragover", (event) => {
+                event.preventDefault();
+                dropZone.classList.add("dragover");
+            });
+            dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+            dropZone.addEventListener("drop", (event) => {
+                event.preventDefault();
+                dropZone.classList.remove("dragover");
+                const files = event.dataTransfer && event.dataTransfer.files;
+                if (files && files.length) handleFile(files[0]);
+            });
+            window.addEventListener("dragover", (event) => event.preventDefault());
+            window.addEventListener("drop", (event) => {
+                if (viewer.classList.contains("hidden")) return;
+                event.preventDefault();
+            });
+            fileInput.addEventListener("change", (event) => {
+                if (event.target.files && event.target.files.length) {
+                    handleFile(event.target.files[0]);
+                    event.target.value = "";
+                }
+            });
+
+            $("generate-btn").addEventListener("click", () => openMindMap(landingTextarea.value));
+            $("sample-btn").addEventListener("click", () => {
+                currentFileName = "sample-release-plan.md";
+                landingTextarea.value = SAMPLE_MARKDOWN;
+                openMindMap(SAMPLE_MARKDOWN, currentFileName);
+            });
+            $("clear-btn").addEventListener("click", () => {
+                landingTextarea.value = "";
+                currentFileName = "";
+                saveDraft("");
+                draftNote.classList.add("hidden");
+                landingTextarea.focus();
+            });
+
+            [landingTextarea, editorTextarea].forEach((el) => {
+                el.addEventListener("keydown", (event) => {
+                    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                        event.preventDefault();
+                        if (el === landingTextarea) openMindMap(landingTextarea.value);
+                        else updateFromEditor();
+                    }
+                });
+            });
+
+            // Viewer tabs
+            Object.keys(tabs).forEach((key) => {
+                tabs[key].button.addEventListener("click", () => setActiveTab(key));
+            });
+
+            // Toolbar
+            $("expand-all-btn").addEventListener("click", () => {
+                if (!markmapInstance || !mindmapRootData) return;
+                setFoldState(mindmapRootData, 0);
+                markmapInstance.setData(mindmapRootData);
+                updateZoomDisplay();
+            });
+            $("collapse-all-btn").addEventListener("click", () => {
+                if (!markmapInstance || !mindmapRootData) return;
+                setFoldState(mindmapRootData, 1);
+                markmapInstance.setData(mindmapRootData);
+                updateZoomDisplay();
+            });
+            $("fit-btn").addEventListener("click", () => {
+                if (markmapInstance) {
+                    markmapInstance.fit();
+                    updateZoomDisplay();
+                }
+            });
+            function zoomBy(factor) {
+                if (!markmapInstance) return;
+                const svgNode = markmapInstance.svg.node();
+                const transform = d3.zoomTransform(svgNode);
+                const nextK = Math.max(0.2, Math.min(transform.k * factor, 5));
+                markmapInstance.zoom.transform(
+                    markmapInstance.svg,
+                    d3.zoomIdentity.translate(transform.x, transform.y).scale(nextK)
+                );
+                updateZoomDisplay();
+            }
+            $("zoom-in-btn").addEventListener("click", () => zoomBy(1.25));
+            $("zoom-out-btn").addEventListener("click", () => zoomBy(0.8));
+
+            // Reset / back to landing page
+            $("reset-button").addEventListener("click", () => {
+                landingTextarea.value = originalMarkdown || landingTextarea.value;
+                saveDraft(landingTextarea.value);
+                viewer.classList.add("hidden");
+                uploadPage.classList.remove("hidden");
+                if (document.fullscreenElement) {
+                    try { document.exitFullscreen(); } catch (e) {}
+                }
+                if (markmapInstance) {
+                    try { markmapInstance.destroy(); } catch (e) {}
+                    markmapInstance = null;
+                }
+                mindmapRootData = null;
+                outlineView.innerHTML = "";
+                if (mindmapToolbar) mindmapToolbar.classList.add("hidden");
+                draftNote.classList.add("hidden");
+                landingTextarea.focus();
+            });
+
+            // Fullscreen
+            $("fullscreen-btn").addEventListener("click", () => {
+                if (!document.fullscreenElement) {
+                    if (viewer.requestFullscreen) viewer.requestFullscreen();
+                    else if (viewer.webkitRequestFullscreen) viewer.webkitRequestFullscreen();
+                } else if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            });
+
+            // Editor
+            function updateFromEditor() {
+                const markdown = editorTextarea.value.trim();
+                if (!markdown) {
+                    toast("Markdown is empty.");
+                    return;
+                }
+                originalMarkdown = markdown;
+                saveDraft(originalMarkdown);
+                setActiveTab("mindmap");
+                window.setTimeout(() => {
+                    try {
+                        generateMindMapAndOutline(originalMarkdown);
+                        toast("Mind map updated.");
+                    } catch (error) {
+                        console.error("Mind map generation failed:", error);
+                        toast("Could not update mind map: " + (error && error.message ? error.message : String(error)));
+                    }
+                }, 40);
+            }
+            $("editor-save-btn").addEventListener("click", updateFromEditor);
+            editorTextarea.addEventListener("input", () => {
+                editorPreview.innerHTML = renderMarkdown(editorTextarea.value);
+                originalMarkdown = editorTextarea.value;
+                saveDraft(originalMarkdown);
+            });
+
+            // Sync scroll
+            const syncScrollCheckbox = $("sync-scroll-checkbox");
+            function syncFromTextarea() {
+                const max = editorTextarea.scrollHeight - editorTextarea.clientHeight;
+                if (max <= 0) return;
+                const ratio = editorTextarea.scrollTop / max;
+                editorPreview.scrollTop = ratio * (editorPreview.scrollHeight - editorPreview.clientHeight);
+            }
+            function syncFromPreview() {
+                const max = editorPreview.scrollHeight - editorPreview.clientHeight;
+                if (max <= 0) return;
+                const ratio = editorPreview.scrollTop / max;
+                editorTextarea.scrollTop = ratio * (editorTextarea.scrollHeight - editorTextarea.clientHeight);
+            }
+            syncScrollCheckbox.addEventListener("change", () => {
+                if (syncScrollCheckbox.checked) {
+                    editorTextarea.addEventListener("scroll", syncFromTextarea);
+                    editorPreview.addEventListener("scroll", syncFromPreview);
+                } else {
+                    editorTextarea.removeEventListener("scroll", syncFromTextarea);
+                    editorPreview.removeEventListener("scroll", syncFromPreview);
+                }
+            });
+
+            // Copy / download markdown
+            async function copyMarkdown() {
+                const ok = await copyText(originalMarkdown || "");
+                toast(ok ? "Markdown copied to clipboard." : "Could not copy Markdown.");
+            }
+            $("copy-md-btn").addEventListener("click", copyMarkdown);
+            $("editor-copy-btn").addEventListener("click", copyMarkdown);
+            function downloadMarkdown() {
+                if (!originalMarkdown) return;
+                downloadBlob(new Blob([originalMarkdown], { type: "text/markdown;charset=utf-8" }), safeFileBase() + ".md");
+            }
+            $("download-md-btn").addEventListener("click", downloadMarkdown);
+            $("editor-download-btn").addEventListener("click", downloadMarkdown);
+
+            // Export SVG / PNG
+            async function collectStyles() {
+                let css = "";
+                for (const sheet of Array.from(document.styleSheets)) {
+                    try {
+                        if (sheet.cssRules) {
+                            css += Array.from(sheet.cssRules).map((rule) => rule.cssText).join("\n") + "\n";
+                        }
+                    } catch (e) {
+                        if (sheet.href) {
+                            try {
+                                const response = await fetch(sheet.href);
+                                if (response.ok) css += (await response.text()) + "\n";
+                            } catch (err) {
+                                // Ignore cross-origin stylesheet failures.
+                            }
+                        }
+                    }
+                }
+                return css;
+            }
+
+            async function buildSvgString() {
+                if (!mindmapSvg || !mindmapRootData) throw new Error("Generate a mind map first.");
+                const rect = mindmapSvg.getBoundingClientRect();
+                const width = Math.max(1, Math.round(rect.width || 1200));
+                const height = Math.max(1, Math.round(rect.height || 800));
+                const clone = mindmapSvg.cloneNode(true);
+                clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+                clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+                clone.setAttribute("width", String(width));
+                clone.setAttribute("height", String(height));
+                clone.setAttribute("viewBox", "0 0 " + width + " " + height);
+
+                const background = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                background.setAttribute("x", "0");
+                background.setAttribute("y", "0");
+                background.setAttribute("width", String(width));
+                background.setAttribute("height", String(height));
+                background.setAttribute("fill", "#f4f6fb");
+                clone.insertBefore(background, clone.firstChild);
+
+                const styleEl = document.createElementNS("http://www.w3.org/2000/svg", "style");
+                styleEl.textContent = "text { font-family: Inter, system-ui, sans-serif; }\n" + (await collectStyles());
+                clone.insertBefore(styleEl, clone.firstChild);
+
+                return {
+                    source: new XMLSerializer().serializeToString(clone),
+                    width: width,
+                    height: height
+                };
+            }
+
+            $("export-svg-btn").addEventListener("click", async () => {
+                try {
+                    const { source } = await buildSvgString();
+                    downloadBlob(new Blob([source], { type: "image/svg+xml;charset=utf-8" }), safeFileBase() + ".svg");
+                    toast("SVG downloaded.");
+                } catch (error) {
+                    toast("SVG export failed: " + (error && error.message ? error.message : String(error)));
+                }
+            });
+
+            $("export-png-btn").addEventListener("click", async () => {
+                try {
+                    const { source, width, height } = await buildSvgString();
+                    const svgBlob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+                    const svgUrl = URL.createObjectURL(svgBlob);
+                    const image = new Image();
+                    image.onload = () => {
+                        try {
+                            const scale = Math.min(2, Math.max(1, 2400 / Math.max(width, height)));
+                            const canvas = document.createElement("canvas");
+                            canvas.width = Math.round(width * scale);
+                            canvas.height = Math.round(height * scale);
+                            const ctx = canvas.getContext("2d");
+                            ctx.fillStyle = "#f4f6fb";
+                            ctx.fillRect(0, 0, canvas.width, canvas.height);
+                            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                            canvas.toBlob((blob) => {
+                                if (blob) {
+                                    downloadBlob(blob, safeFileBase() + ".png");
+                                    toast("PNG downloaded.");
+                                } else {
+                                    toast("PNG export failed. Try SVG export instead.");
+                                }
+                                URL.revokeObjectURL(svgUrl);
+                            }, "image/png");
+                        } catch (err) {
+                            URL.revokeObjectURL(svgUrl);
+                            toast("PNG export failed. Try SVG export instead.");
+                        }
+                    };
+                    image.onerror = () => {
+                        URL.revokeObjectURL(svgUrl);
+                        toast("PNG export failed. Try SVG export instead.");
+                    };
+                    image.src = svgUrl;
+                } catch (error) {
+                    toast("PNG export failed: " + (error && error.message ? error.message : String(error)));
+                }
+            });
+
+            // Restore last draft
+            const savedDraft = loadDraft();
+            if (savedDraft.trim()) {
+                landingTextarea.value = savedDraft;
+                draftNote.classList.remove("hidden");
+            }
+        })();
     </script>
 </body>
 </html>
